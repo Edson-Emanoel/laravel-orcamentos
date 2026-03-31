@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('nome');
             $table->text('descricao')->nullable();
-            $table->string('categoria');
+            $table->foreignId('categoria_servico_id')->constrained('categorias_servicos')->restrictOnDelete();
             $table->string('unidade_cobranca')->nullable();
             $table->decimal('preco_sugerido', 10, 2)->nullable();
             $table->boolean('ativo')->default(true);

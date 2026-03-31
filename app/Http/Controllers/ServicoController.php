@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CategoriaServico;
 use App\Models\Servico;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +18,7 @@ class ServicoController extends Controller
     public function index(Request $request): JsonResponse|View
     {
         $servicos = Servico::query()
+            ->with('categoriaServico')
             ->latest()
             ->get();
 
@@ -32,7 +34,9 @@ class ServicoController extends Controller
      */
     public function create(): View
     {
-        return view('servicos.create');
+        return view('servicos.create', [
+            'categorias' => $this->categoriasDisponiveis(),
+        ]);
     }
 
     /**
@@ -46,7 +50,7 @@ class ServicoController extends Controller
             ? ($dados['ativo'] ?? true)
             : $request->boolean('ativo');
 
-        $servico = Servico::create($dados);
+        $servico = Servico::create($dados)->load('categoriaServico');
 
         if ($request->expectsJson()) {
             return response()->json($servico, Response::HTTP_CREATED);
@@ -62,6 +66,8 @@ class ServicoController extends Controller
      */
     public function show(Request $request, Servico $servico): JsonResponse|View
     {
+        $servico->load('categoriaServico');
+
         if ($request->expectsJson()) {
             return response()->json($servico);
         }
@@ -74,7 +80,10 @@ class ServicoController extends Controller
      */
     public function edit(Servico $servico): View
     {
-        return view('servicos.edit', compact('servico'));
+        return view('servicos.edit', [
+            'servico' => $servico,
+            'categorias' => $this->categoriasDisponiveis(),
+        ]);
     }
 
     /**
@@ -93,9 +102,10 @@ class ServicoController extends Controller
         }
 
         $servico->update($dados);
+        $servico = $servico->fresh()->load('categoriaServico');
 
         if ($request->expectsJson()) {
-            return response()->json($servico->fresh());
+            return response()->json($servico);
         }
 
         return redirect()
@@ -131,10 +141,20 @@ class ServicoController extends Controller
         return $request->validate([
             'nome' => [...$requiredRule, 'string', 'max:255'],
             'descricao' => ['nullable', 'string'],
-            'categoria' => [...$requiredRule, 'string', 'max:255'],
+            'categoria_servico_id' => [...$requiredRule, 'integer', 'exists:categorias_servicos,id'],
             'unidade_cobranca' => ['nullable', 'string', 'max:255'],
             'preco_sugerido' => ['nullable', 'numeric', 'min:0'],
             'ativo' => ['sometimes', 'boolean'],
         ]);
+    }
+
+    /**
+     * Get the available service categories.
+     */
+    private function categoriasDisponiveis()
+    {
+        return CategoriaServico::query()
+            ->orderBy('nome')
+            ->get();
     }
 }

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cliente;
 use App\Models\Material;
+use App\Models\Obra;
 use App\Models\Orcamento;
 use App\Models\Servico;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +21,7 @@ class OrcamentoController extends Controller
     public function index(Request $request): JsonResponse|View
     {
         $orcamentos = Orcamento::query()
-            ->with(['servico', 'material'])
+            ->with(['cliente', 'obra.cliente', 'servico.categoriaServico', 'material.categoriaMaterial'])
             ->latest()
             ->get();
 
@@ -36,6 +38,8 @@ class OrcamentoController extends Controller
     public function create(): View
     {
         return view('orcamentos.create', [
+            'clientes' => $this->clientesDisponiveis(),
+            'obras' => $this->obrasDisponiveis(),
             'materiais' => $this->materiaisDisponiveis(),
             'servicos' => $this->servicosDisponiveis(),
         ]);
@@ -48,7 +52,7 @@ class OrcamentoController extends Controller
     {
         $dados = $this->validateOrcamento($request);
 
-        $orcamento = Orcamento::create($dados)->load(['servico', 'material']);
+        $orcamento = Orcamento::create($dados)->load(['cliente', 'obra.cliente', 'servico.categoriaServico', 'material.categoriaMaterial']);
 
         if ($request->expectsJson()) {
             return response()->json($orcamento, Response::HTTP_CREATED);
@@ -64,7 +68,7 @@ class OrcamentoController extends Controller
      */
     public function show(Request $request, Orcamento $orcamento): JsonResponse|View
     {
-        $orcamento->load(['servico', 'material']);
+        $orcamento->load(['cliente', 'obra.cliente', 'servico.categoriaServico', 'material.categoriaMaterial']);
 
         if ($request->expectsJson()) {
             return response()->json($orcamento);
@@ -78,10 +82,12 @@ class OrcamentoController extends Controller
      */
     public function edit(Orcamento $orcamento): View
     {
-        $orcamento->load(['servico', 'material']);
+        $orcamento->load(['cliente', 'obra.cliente', 'servico.categoriaServico', 'material.categoriaMaterial']);
 
         return view('orcamentos.edit', [
             'orcamento' => $orcamento,
+            'clientes' => $this->clientesDisponiveis(),
+            'obras' => $this->obrasDisponiveis(),
             'materiais' => $this->materiaisDisponiveis(),
             'servicos' => $this->servicosDisponiveis(),
         ]);
@@ -95,7 +101,7 @@ class OrcamentoController extends Controller
         $dados = $this->validateOrcamento($request, $request->expectsJson());
 
         $orcamento->update($dados);
-        $orcamento = $orcamento->fresh()->load(['servico', 'material']);
+        $orcamento = $orcamento->fresh()->load(['cliente', 'obra.cliente', 'servico.categoriaServico', 'material.categoriaMaterial']);
 
         if ($request->expectsJson()) {
             return response()->json($orcamento);
@@ -132,9 +138,34 @@ class OrcamentoController extends Controller
         $requiredRule = $partial ? ['sometimes', 'required'] : ['required'];
 
         return $request->validate([
-            'servico_id' => [...$requiredRule, 'integer', 'exists:servicos,id'],
-            'material_id' => [...$requiredRule, 'integer', 'exists:materiais,id'],
+            'cliente_id' => [...$requiredRule, 'integer', 'exists:clientes,id'],
+            'obra_id' => ['nullable', 'integer', 'exists:obras,id'],
+            'servico_id' => ['nullable', 'integer', 'exists:servicos,id'],
+            'material_id' => ['nullable', 'integer', 'exists:materiais,id'],
+            'descricao' => ['nullable', 'string'],
+            'status' => ['nullable', 'string', 'max:255'],
         ]);
+    }
+
+    /**
+     * Get clients for selection fields.
+     */
+    private function clientesDisponiveis()
+    {
+        return Cliente::query()
+            ->orderBy('nome')
+            ->get();
+    }
+
+    /**
+     * Get worksites for selection fields.
+     */
+    private function obrasDisponiveis()
+    {
+        return Obra::query()
+            ->with('cliente')
+            ->orderBy('nome')
+            ->get();
     }
 
     /**
@@ -143,6 +174,7 @@ class OrcamentoController extends Controller
     private function materiaisDisponiveis()
     {
         return Material::query()
+            ->with('categoriaMaterial')
             ->where('ativo', true)
             ->orderBy('nome')
             ->get();
@@ -154,6 +186,7 @@ class OrcamentoController extends Controller
     private function servicosDisponiveis()
     {
         return Servico::query()
+            ->with('categoriaServico')
             ->where('ativo', true)
             ->orderBy('nome')
             ->get();

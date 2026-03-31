@@ -19,31 +19,36 @@
     </div>
 
     <div class="col-md-6">
-        <label for="categoria" class="form-label">Categoria</label>
-        <input
-            type="text"
-            class="form-control @error('categoria') is-invalid @enderror"
-            id="categoria"
-            name="categoria"
-            value="{{ old('categoria', $material?->categoria) }}"
+        <label for="categoria_material_id" class="form-label">Categoria</label>
+        <select
+            class="form-select @error('categoria_material_id') is-invalid @enderror"
+            id="categoria_material_id"
+            name="categoria_material_id"
             required
         >
-        @error('categoria')
+            <option value="">Selecione uma categoria</option>
+            @foreach ($categorias as $categoria)
+                <option value="{{ $categoria->id }}" @selected((string) old('categoria_material_id', $material?->categoria_material_id) === (string) $categoria->id)>
+                    {{ $categoria->nome }}
+                </option>
+            @endforeach
+        </select>
+        @error('categoria_material_id')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
 
     <div class="col-md-4">
-        <label for="unidade" class="form-label">Unidade</label>
+        <label for="unidade_medida" class="form-label">Unidade de medida</label>
         <input
             type="text"
-            class="form-control @error('unidade') is-invalid @enderror"
-            id="unidade"
-            name="unidade"
-            value="{{ old('unidade', $material?->unidade) }}"
+            class="form-control @error('unidade_medida') is-invalid @enderror"
+            id="unidade_medida"
+            name="unidade_medida"
+            value="{{ old('unidade_medida', $material?->unidade_medida) }}"
             required
         >
-        @error('unidade')
+        @error('unidade_medida')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
@@ -66,7 +71,7 @@
     </div>
 
     <div class="col-md-4">
-        <label for="preco_referencia" class="form-label">Preço de referência</label>
+        <label for="preco_referencia" class="form-label">Preco de referencia</label>
         <div class="input-group">
             <span class="input-group-text">R$</span>
             <input

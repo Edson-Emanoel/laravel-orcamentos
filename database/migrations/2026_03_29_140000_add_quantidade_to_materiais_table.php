@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('materiais', function (Blueprint $table) {
-            $table->decimal('quantidade', 10, 2)->default(0)->after('unidade');
+            $table->decimal('quantidade', 10, 2)->default(0)->after('unidade_medida');
         });
     }
 

@@ -17,14 +17,14 @@
                 <div class="col-md-6">
                     <div class="border rounded-4 p-4 h-100">
                         <p class="text-body-secondary mb-1">Categoria</p>
-                        <p class="fs-5 fw-semibold mb-0">{{ $material->categoria }}</p>
+                        <p class="fs-5 fw-semibold mb-0">{{ $material->categoriaMaterial?->nome ?? 'Sem categoria' }}</p>
                     </div>
                 </div>
 
                 <div class="col-md-6">
                     <div class="border rounded-4 p-4 h-100">
                         <p class="text-body-secondary mb-1">Unidade</p>
-                        <p class="fs-5 fw-semibold mb-0">{{ $material->unidade }}</p>
+                        <p class="fs-5 fw-semibold mb-0">{{ $material->unidade_medida }}</p>
                     </div>
                 </div>
 
@@ -37,9 +37,9 @@
 
                 <div class="col-md-6">
                     <div class="border rounded-4 p-4 h-100">
-                        <p class="text-body-secondary mb-1">Preço de referência</p>
+                        <p class="text-body-secondary mb-1">Preco de referencia</p>
                         <p class="fs-5 fw-semibold mb-0">
-                            {{ $material->preco_referencia !== null ? 'R$ '.number_format((float) $material->preco_referencia, 2, ',', '.') : 'Não informado' }}
+                            {{ $material->preco_referencia !== null ? 'R$ '.number_format((float) $material->preco_referencia, 2, ',', '.') : 'Nao informado' }}
                         </p>
                     </div>
                 </div>

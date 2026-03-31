@@ -8,9 +8,9 @@
             <div class="row align-items-center g-4">
                 <div class="col-lg-8">
                     <span class="badge rounded-pill text-bg-light text-primary mb-3">Cadastro de Materiais</span>
-                    <h1 class="display-6 fw-semibold mb-3">Organize insumos com uma visão clara e pronta para orçamentos.</h1>
+                    <h1 class="display-6 fw-semibold mb-3">Organize insumos com uma visao clara e pronta para orcamentos.</h1>
                     <p class="mb-0 text-white-50">
-                        Consulte, cadastre e edite materiais em uma interface simples para apoiar seu fluxo de precificação.
+                        Consulte, cadastre e edite materiais em uma interface simples para apoiar seu fluxo de precificacao.
                     </p>
                 </div>
 
@@ -33,7 +33,7 @@
             @if ($materiais->isEmpty())
                 <div class="p-5 text-center">
                     <h3 class="h5 mb-2">Nenhum material cadastrado</h3>
-                    <p class="text-body-secondary mb-4">Comece criando o primeiro item para abastecer seus orçamentos.</p>
+                    <p class="text-body-secondary mb-4">Comece criando o primeiro item para abastecer seus orcamentos.</p>
                     <a href="{{ route('materiais.web.create') }}" class="btn btn-primary">Cadastrar material</a>
                 </div>
             @else
@@ -45,20 +45,20 @@
                                 <th>Categoria</th>
                                 <th>Unidade</th>
                                 <th>Quantidade</th>
-                                <th>Preço</th>
+                                <th>Preco</th>
                                 <th>Status</th>
-                                <th class="text-end pe-4">Ações</th>
+                                <th class="text-end pe-4">Acoes</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($materiais as $material)
                                 <tr>
                                     <td class="ps-4 fw-semibold">{{ $material->nome }}</td>
-                                    <td>{{ $material->categoria }}</td>
-                                    <td>{{ $material->unidade }}</td>
+                                    <td>{{ $material->categoriaMaterial?->nome ?? 'Sem categoria' }}</td>
+                                    <td>{{ $material->unidade_medida }}</td>
                                     <td>{{ number_format((float) $material->quantidade, 2, ',', '.') }}</td>
                                     <td>
-                                        {{ $material->preco_referencia !== null ? 'R$ '.number_format((float) $material->preco_referencia, 2, ',', '.') : 'Não informado' }}
+                                        {{ $material->preco_referencia !== null ? 'R$ '.number_format((float) $material->preco_referencia, 2, ',', '.') : 'Nao informado' }}
                                     </td>
                                     <td>
                                         <span class="badge rounded-pill {{ $material->ativo ? 'text-bg-success' : 'text-bg-secondary' }}">

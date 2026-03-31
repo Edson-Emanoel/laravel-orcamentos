@@ -19,22 +19,27 @@
     </div>
 
     <div class="col-md-6">
-        <label for="categoria" class="form-label">Categoria</label>
-        <input
-            type="text"
-            class="form-control @error('categoria') is-invalid @enderror"
-            id="categoria"
-            name="categoria"
-            value="{{ old('categoria', $servico?->categoria) }}"
+        <label for="categoria_servico_id" class="form-label">Categoria</label>
+        <select
+            class="form-select @error('categoria_servico_id') is-invalid @enderror"
+            id="categoria_servico_id"
+            name="categoria_servico_id"
             required
         >
-        @error('categoria')
+            <option value="">Selecione uma categoria</option>
+            @foreach ($categorias as $categoria)
+                <option value="{{ $categoria->id }}" @selected((string) old('categoria_servico_id', $servico?->categoria_servico_id) === (string) $categoria->id)>
+                    {{ $categoria->nome }}
+                </option>
+            @endforeach
+        </select>
+        @error('categoria_servico_id')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
 
     <div class="col-12">
-        <label for="descricao" class="form-label">Descrição</label>
+        <label for="descricao" class="form-label">Descricao</label>
         <textarea
             class="form-control @error('descricao') is-invalid @enderror"
             id="descricao"
@@ -47,7 +52,7 @@
     </div>
 
     <div class="col-md-6">
-        <label for="unidade_cobranca" class="form-label">Unidade de cobrança</label>
+        <label for="unidade_cobranca" class="form-label">Unidade de cobranca</label>
         <input
             type="text"
             class="form-control @error('unidade_cobranca') is-invalid @enderror"
@@ -61,7 +66,7 @@
     </div>
 
     <div class="col-md-3">
-        <label for="preco_sugerido" class="form-label">Preço sugerido</label>
+        <label for="preco_sugerido" class="form-label">Preco sugerido</label>
         <div class="input-group">
             <span class="input-group-text">R$</span>
             <input
@@ -89,7 +94,7 @@
                 value="1"
                 @checked(old('ativo', $servico?->ativo ?? true))
             >
-            <label class="form-check-label" for="ativo">Serviço ativo</label>
+            <label class="form-check-label" for="ativo">Servico ativo</label>
         </div>
     </div>
 </div>

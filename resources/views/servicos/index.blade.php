@@ -1,21 +1,21 @@
 @extends('layouts.app')
 
-@section('title', 'Serviços')
+@section('title', 'Servicos')
 
 @section('content')
     <section class="card hero-card mb-4">
         <div class="card-body p-4 p-lg-5">
             <div class="row align-items-center g-4">
                 <div class="col-lg-8">
-                    <span class="badge rounded-pill text-bg-light text-primary mb-3">Cadastro de Serviços</span>
-                    <h1 class="display-6 fw-semibold mb-3">Gerencie serviços com contexto comercial e técnico no mesmo lugar.</h1>
+                    <span class="badge rounded-pill text-bg-light text-primary mb-3">Cadastro de Servicos</span>
+                    <h1 class="display-6 fw-semibold mb-3">Gerencie servicos com contexto comercial e tecnico no mesmo lugar.</h1>
                     <p class="mb-0 text-white-50">
-                        Centralize descrição, categoria, unidade de cobrança e valor sugerido para acelerar seus orçamentos.
+                        Centralize descricao, categoria, unidade de cobranca e valor sugerido para acelerar seus orcamentos.
                     </p>
                 </div>
 
                 <div class="col-lg-4 text-lg-end">
-                    <a href="{{ route('servicos.web.create') }}" class="btn btn-light btn-lg px-4">Novo serviço</a>
+                    <a href="{{ route('servicos.web.create') }}" class="btn btn-light btn-lg px-4">Novo servico</a>
                 </div>
             </div>
         </div>
@@ -25,16 +25,16 @@
         <div class="card-body p-0">
             <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
                 <div>
-                    <h2 class="h5 mb-1">Lista de serviços</h2>
+                    <h2 class="h5 mb-1">Lista de servicos</h2>
                     <p class="text-body-secondary mb-0">{{ $servicos->count() }} item(ns) cadastrado(s)</p>
                 </div>
             </div>
 
             @if ($servicos->isEmpty())
                 <div class="p-5 text-center">
-                    <h3 class="h5 mb-2">Nenhum serviço cadastrado</h3>
-                    <p class="text-body-secondary mb-4">Cadastre o primeiro serviço para estruturar melhor seus orçamentos.</p>
-                    <a href="{{ route('servicos.web.create') }}" class="btn btn-primary">Cadastrar serviço</a>
+                    <h3 class="h5 mb-2">Nenhum servico cadastrado</h3>
+                    <p class="text-body-secondary mb-4">Cadastre o primeiro servico para estruturar melhor seus orcamentos.</p>
+                    <a href="{{ route('servicos.web.create') }}" class="btn btn-primary">Cadastrar servico</a>
                 </div>
             @else
                 <div class="table-responsive">
@@ -44,9 +44,9 @@
                                 <th class="ps-4">Nome</th>
                                 <th>Categoria</th>
                                 <th>Unidade</th>
-                                <th>Preço</th>
+                                <th>Preco</th>
                                 <th>Status</th>
-                                <th class="text-end pe-4">Ações</th>
+                                <th class="text-end pe-4">Acoes</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -58,10 +58,10 @@
                                             <small class="text-body-secondary">{{ \Illuminate\Support\Str::limit($servico->descricao, 70) }}</small>
                                         @endif
                                     </td>
-                                    <td>{{ $servico->categoria }}</td>
-                                    <td>{{ $servico->unidade_cobranca ?: 'Não informado' }}</td>
+                                    <td>{{ $servico->categoriaServico?->nome ?? 'Sem categoria' }}</td>
+                                    <td>{{ $servico->unidade_cobranca ?: 'Nao informado' }}</td>
                                     <td>
-                                        {{ $servico->preco_sugerido !== null ? 'R$ '.number_format((float) $servico->preco_sugerido, 2, ',', '.') : 'Não informado' }}
+                                        {{ $servico->preco_sugerido !== null ? 'R$ '.number_format((float) $servico->preco_sugerido, 2, ',', '.') : 'Nao informado' }}
                                     </td>
                                     <td>
                                         <span class="badge rounded-pill {{ $servico->ativo ? 'text-bg-success' : 'text-bg-secondary' }}">
@@ -72,7 +72,7 @@
                                         <div class="btn-group">
                                             <a href="{{ route('servicos.web.show', $servico) }}" class="btn btn-sm btn-outline-primary">Ver</a>
                                             <a href="{{ route('servicos.web.edit', $servico) }}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                                            <form action="{{ route('servicos.web.destroy', $servico) }}" method="POST" onsubmit="return confirm('Deseja remover este serviço?');">
+                                            <form action="{{ route('servicos.web.destroy', $servico) }}" method="POST" onsubmit="return confirm('Deseja remover este servico?');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>

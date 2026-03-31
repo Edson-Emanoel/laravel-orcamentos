@@ -13,8 +13,12 @@ return new class extends Migration
     {
         Schema::create('orcamentos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('servico_id')->constrained('servicos')->cascadeOnDelete();
-            $table->foreignId('material_id')->constrained('materiais')->cascadeOnDelete();
+            $table->foreignId('cliente_id')->constrained('clientes')->cascadeOnDelete();
+            $table->foreignId('obra_id')->nullable()->constrained('obras')->nullOnDelete();
+            $table->foreignId('servico_id')->nullable()->constrained('servicos')->nullOnDelete();
+            $table->foreignId('material_id')->nullable()->constrained('materiais')->nullOnDelete();
+            $table->text('descricao')->nullable();
+            $table->string('status')->default('rascunho');
             $table->timestamps();
         });
     }

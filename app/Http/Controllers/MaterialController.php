@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CategoriaMaterial;
 use App\Models\Material;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +18,7 @@ class MaterialController extends Controller
     public function index(Request $request): JsonResponse|View
     {
         $materiais = Material::query()
+            ->with('categoriaMaterial')
             ->latest()
             ->get();
 
@@ -32,7 +34,9 @@ class MaterialController extends Controller
      */
     public function create(): View
     {
-        return view('materiais.create');
+        return view('materiais.create', [
+            'categorias' => $this->categoriasDisponiveis(),
+        ]);
     }
 
     /**
@@ -46,7 +50,7 @@ class MaterialController extends Controller
             ? ($dados['ativo'] ?? true)
             : $request->boolean('ativo');
 
-        $material = Material::create($dados);
+        $material = Material::create($dados)->load('categoriaMaterial');
 
         if ($request->expectsJson()) {
             return response()->json($material, Response::HTTP_CREATED);
@@ -62,6 +66,8 @@ class MaterialController extends Controller
      */
     public function show(Request $request, Material $material): JsonResponse|View
     {
+        $material->load('categoriaMaterial');
+
         if ($request->expectsJson()) {
             return response()->json($material);
         }
@@ -74,7 +80,10 @@ class MaterialController extends Controller
      */
     public function edit(Material $material): View
     {
-        return view('materiais.edit', compact('material'));
+        return view('materiais.edit', [
+            'material' => $material,
+            'categorias' => $this->categoriasDisponiveis(),
+        ]);
     }
 
     /**
@@ -93,9 +102,10 @@ class MaterialController extends Controller
         }
 
         $material->update($dados);
+        $material = $material->fresh()->load('categoriaMaterial');
 
         if ($request->expectsJson()) {
-            return response()->json($material->fresh());
+            return response()->json($material);
         }
 
         return redirect()
@@ -130,11 +140,21 @@ class MaterialController extends Controller
 
         return $request->validate([
             'nome' => [...$requiredRule, 'string', 'max:255'],
-            'categoria' => [...$requiredRule, 'string', 'max:255'],
-            'unidade' => [...$requiredRule, 'string', 'max:255'],
+            'categoria_material_id' => [...$requiredRule, 'integer', 'exists:categorias_materiais,id'],
+            'unidade_medida' => [...$requiredRule, 'string', 'max:255'],
             'quantidade' => [...$requiredRule, 'numeric', 'min:0'],
             'preco_referencia' => ['nullable', 'numeric', 'min:0'],
             'ativo' => ['sometimes', 'boolean'],
         ]);
+    }
+
+    /**
+     * Get the available material categories.
+     */
+    private function categoriasDisponiveis()
+    {
+        return CategoriaMaterial::query()
+            ->orderBy('nome')
+            ->get();
     }
 }

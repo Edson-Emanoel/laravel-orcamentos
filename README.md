@@ -1,58 +1,234 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Orcamentos
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema para controle de materiais, servicos, clientes, orcamentos e acompanhamento financeiro de obras.
 
-## About Laravel
+## Objetivo
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+O projeto tem como foco organizar os custos de uma obra, transações e permitir o acompanhamento financeiro de forma simples, com base em:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- cadastro de materiais;
+- cadastro de servicos;
+- cadastro de clientes;
+- criacao de orcamentos;
+- vinculacao de gastos e entradas financeiras;
+- relatorios consolidados por periodo e categoria.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Regras de Negocio
+    
+Estas sao as necessidades principais levantadas ate agora:
 
-## Learning Laravel
+1. Calcular o valor gasto por categoria.
+2. Calcular o valor total gasto por dia.
+3. Calcular o valor total gasto por semana.
+4. Calcular o valor total gasto por mes.
+5. Relacionar os gastos a uma obra. Quando houver obra vinculada, deve ser possivel identificar tambem o nome e telefone do cliente responsavel.
+6. No caso de entrada financeira, deve ser obrigatorio selecionar um cliente ja cadastrado ou cadastrar um novo cliente.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Entidades Principais
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Material
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Campos desejados:
 
-## Agentic Development
+- nome
+- categoria_id
+- unidade_medida
+- quantidade
+- preco_referencia
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Observacoes:
 
-```bash
-composer require laravel/boost --dev
+- `preco_referencia` ajuda a estimar custo, mas nao substitui necessariamente o valor real de compra;
+- pode fazer sentido armazenar tambem um campo `ativo` para evitar exclusao logica de itens historicos.
 
-php artisan boost:install
-```
+### Servico
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Campos desejados:
 
-## Contributing
+- nome
+- descricao
+- categoria_id
+- unidade_cobranca
+- preco_sugerido
+- ativo
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Observacoes:
 
-## Code of Conduct
+- `preco_sugerido` pode servir como base para composicao de orcamentos;
+- um servico pode utilizar varios materiais.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Orcamento
 
-## Security Vulnerabilities
+Campos minimos levantados:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- cliente_id
 
-## License
+Relacionamentos previstos:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- um cliente pode ter varios orcamentos;
+- um orcamento pode conter um ou mais servicos;
+- cada servico pode utilizar um ou mais materiais.
+
+Observacao importante:
+
+- a estrutura `orcamento(servico_id, material_id, cliente_id)` funciona para um primeiro rascunho, mas tende a ficar limitada;
+- para refletir melhor o dominio, provavelmente sera mais sustentavel separar em tabelas de relacionamento, como `orcamento_servico` e `material_servico` ou `orcamento_itens`, dependendo de como o fluxo final funcionar.
+
+### Cliente
+
+Campos desejados:
+
+- nome
+- telefone
+- descricao
+
+Observacoes:
+
+- cliente deve estar ligado aos orcamentos;
+- cliente tambem deve ser obrigatorio em entradas financeiras.
+
+### Categoria
+
+Campos desejados:
+
+- nome
+- descricao
+
+Observacoes:
+
+- categorias devem ajudar tanto na classificacao de materiais quanto de servicos;
+- elas tambem serao importantes para os relatorios financeiros.
+
+### Obra
+
+Mesmo nao estando listada como entidade inicial, a regra de negocio mostra que `obra` merece existir como entidade propria.
+
+Sugestao de campos:
+
+- nome
+- descricao
+- cliente_id
+- endereco
+- data_inicio
+- data_fim
+- status
+
+Motivo:
+
+- se os gastos precisam ser relacionados a uma obra, vale mais a pena modelar a obra explicitamente do que guardar isso apenas como texto solto;
+- isso facilita filtros, historico, relatorios e associacao com cliente.
+
+### Lancamento Financeiro
+
+Para atender os calculos por dia, semana, mes e categoria, sera importante ter uma entidade propria para movimentacoes financeiras.
+
+Sugestao de campos:
+
+- tipo (`entrada` ou `saida`)
+- descricao
+- valor
+- data_lancamento
+- categoria_id
+- cliente_id
+- obra_id
+- orcamento_id
+
+Regras sugeridas:
+
+- se `tipo = entrada`, cliente deve ser obrigatorio;
+- se houver `obra_id`, deve ser possivel identificar o cliente da obra;
+- categorias devem ser obrigatorias para facilitar os relatorios;
+- os calculos por periodo devem sair desta tabela, e nao diretamente de materiais ou servicos.
+
+### Transações
+
+Para guardar dados por exemplo de contas pagas e compras feitas.
+
+- nome
+- tipo
+- valor
+- categoria_id
+- cliente_id
+
+## Relacionamentos Propostos
+
+Resumo da modelagem mais consistente com o dominio:
+
+- um cliente pode ter varias obras;
+- um cliente pode ter varios orcamentos;
+- uma obra pertence a um cliente;
+- um orcamento pertence a um cliente e pode, opcionalmente, pertencer a uma obra;
+- um orcamento possui varios servicos;
+- um servico pode possuir varios materiais;
+- um lancamento financeiro pode estar ligado a uma categoria, a um cliente, a uma obra e a um orcamento.
+
+## Opiniao Tecnica
+
+Sua ideia esta boa e tem uma base clara de negocio, mas alguns conceitos ainda estao misturados:
+
+- `orcamento` e `financeiro` nao devem ser a mesma coisa;
+- `material` e `servico` ajudam a compor custo e proposta, mas os relatorios por dia, semana e mes ficam melhores quando existe uma tabela de lancamentos;
+- `obra` apareceu como necessidade de negocio e vale muito a pena ser formalizada como entidade do sistema.
+
+Em outras palavras:
+
+- materiais e servicos definem o que sera usado ou cobrado;
+- o orcamento organiza a proposta para o cliente;
+- a obra representa a execucao real;
+- os lancamentos financeiros registram o dinheiro que entrou ou saiu.
+
+Essa separacao deixa o sistema mais facil de evoluir sem gambiarra depois.
+
+## Escopo Inicial Sugerido
+
+Uma ordem segura para implementacao seria:
+
+1. Categorias
+2. Clientes
+3. Materiais
+4. Servicos
+5. Obras
+6. Orcamentos
+7. Lancamentos financeiros
+8. Relatorios por categoria, dia, semana e mes
+
+## Perguntas em Aberto
+
+Estas decisoes ainda precisam ser fechadas durante a implementacao:
+
+- um orcamento tera varios servicos ou apenas um servico principal?
+- os materiais serao vinculados diretamente ao orcamento ou ao servico?
+- o valor gasto sera baseado em preco de referencia ou em lancamento financeiro real?
+- entradas financeiras sempre estarao vinculadas a uma obra ou podem existir de forma avulsa?
+- sera necessario controlar status do orcamento, como `rascunho`, `aprovado`, `rejeitado` e `concluido`?
+
+## Proximo Passo
+
+Com base neste documento, o proximo passo tecnico recomendado e ajustar a modelagem do banco para refletir:
+
+- `clientes`
+- `categorias`
+- `obras`
+- `lancamentos_financeiros`
+- relacionamentos mais flexiveis para `orcamentos`, `servicos` e `materiais`
+
+Isso vai deixar o sistema preparado para crescer com menos retrabalho.
+
+## Resumo das Tabelas
+
+Resumo conceitual das tabelas previstas ate aqui:
+
+- `clientes`: armazena os dados do cliente, como nome, telefone e descricao.
+- `categorias`: organiza a classificacao de materiais, servicos, gastos e entradas.
+- `materiais`: guarda os insumos usados nos servicos ou nas obras, com unidade, quantidade e preco de referencia.
+- `servicos`: registra os servicos oferecidos ou executados, com categoria, unidade de cobranca e preco sugerido.
+- `obras`: representa cada obra vinculada a um cliente, com informacoes de identificacao, periodo e status.
+- `orcamentos`: registra as propostas feitas para clientes, podendo se relacionar a uma obra e conter um ou mais servicos.
+- `transacoes`: registra qualquer movimentacao financeira do sistema, inclusive despesas administrativas sem vinculacao com obra.
+- `lancamentos_financeiros`: registra movimentacoes financeiras com contexto de negocio mais detalhado, vinculando quando necessario cliente, obra, orcamento e categoria.
+
+Observacao final:
+
+- `transacoes` cobre o financeiro de forma ampla;
+- `lancamentos_financeiros` cobre o financeiro contextualizado para controle gerencial;
+- se no futuro essa separacao se mostrar complexa demais, ela pode ser simplificada para uma unica estrutura financeira.
