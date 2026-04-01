@@ -4,66 +4,76 @@ namespace App\Http\Controllers;
 
 use App\Models\CategoriaMaterial;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class CategoriaMaterialController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
-        return response()->json(
-            CategoriaMaterial::query()
-                ->latest()
-                ->get()
-        );
+        $categorias = CategoriaMaterial::query()->latest()->get();
+
+        if ($request->expectsJson()) {
+            return response()->json($categorias);
+        }
+
+        return view('categorias-materiais.index', compact('categorias'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request): JsonResponse
+    public function create(): View
+    {
+        return view('categorias-materiais.create');
+    }
+
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $categoria = CategoriaMaterial::create($this->validatePayload($request));
 
-        return response()->json($categoria, Response::HTTP_CREATED);
+        if ($request->expectsJson()) {
+            return response()->json($categoria, Response::HTTP_CREATED);
+        }
+
+        return redirect()->route('categorias-materiais.web.index')->with('status', 'Categoria de material cadastrada com sucesso.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(CategoriaMaterial $categoriaMaterial): JsonResponse
+    public function show(Request $request, CategoriaMaterial $categoriaMaterial): JsonResponse|View
     {
-        return response()->json($categoriaMaterial);
+        if ($request->expectsJson()) {
+            return response()->json($categoriaMaterial);
+        }
+
+        return view('categorias-materiais.show', compact('categoriaMaterial'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, CategoriaMaterial $categoriaMaterial): JsonResponse
+    public function edit(CategoriaMaterial $categoriaMaterial): View
     {
-        $categoriaMaterial->update($this->validatePayload($request, true));
-
-        return response()->json($categoriaMaterial->fresh());
+        return view('categorias-materiais.edit', compact('categoriaMaterial'));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(CategoriaMaterial $categoriaMaterial): Response
+    public function update(Request $request, CategoriaMaterial $categoriaMaterial): JsonResponse|RedirectResponse
+    {
+        $categoriaMaterial->update($this->validatePayload($request, $request->expectsJson()));
+
+        if ($request->expectsJson()) {
+            return response()->json($categoriaMaterial->fresh());
+        }
+
+        return redirect()->route('categorias-materiais.web.index')->with('status', 'Categoria de material atualizada com sucesso.');
+    }
+
+    public function destroy(Request $request, CategoriaMaterial $categoriaMaterial): Response|RedirectResponse
     {
         $categoriaMaterial->delete();
 
-        return response()->noContent();
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('categorias-materiais.web.index')->with('status', 'Categoria de material removida com sucesso.');
     }
 
-    /**
-     * Validate the request payload.
-     *
-     * @return array<string, mixed>
-     */
     private function validatePayload(Request $request, bool $partial = false): array
     {
         $requiredRule = $partial ? ['sometimes', 'required'] : ['required'];

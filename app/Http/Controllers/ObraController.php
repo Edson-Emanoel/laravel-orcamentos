@@ -2,69 +2,87 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cliente;
 use App\Models\Obra;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class ObraController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
-        return response()->json(
-            Obra::query()
-                ->with('cliente')
-                ->latest()
-                ->get()
-        );
+        $obras = Obra::query()->with('cliente')->latest()->get();
+
+        if ($request->expectsJson()) {
+            return response()->json($obras);
+        }
+
+        return view('obras.index', compact('obras'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request): JsonResponse
+    public function create(): View
+    {
+        return view('obras.create', [
+            'clientes' => $this->clientesDisponiveis(),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $obra = Obra::create($this->validatePayload($request))->load('cliente');
 
-        return response()->json($obra, Response::HTTP_CREATED);
+        if ($request->expectsJson()) {
+            return response()->json($obra, Response::HTTP_CREATED);
+        }
+
+        return redirect()->route('obras.web.index')->with('status', 'Obra cadastrada com sucesso.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Obra $obra): JsonResponse
+    public function show(Request $request, Obra $obra): JsonResponse|View
     {
-        return response()->json($obra->load('cliente'));
+        $obra->load('cliente');
+
+        if ($request->expectsJson()) {
+            return response()->json($obra);
+        }
+
+        return view('obras.show', compact('obra'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Obra $obra): JsonResponse
+    public function edit(Obra $obra): View
     {
-        $obra->update($this->validatePayload($request, true));
-
-        return response()->json($obra->fresh()->load('cliente'));
+        return view('obras.edit', [
+            'obra' => $obra,
+            'clientes' => $this->clientesDisponiveis(),
+        ]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Obra $obra): Response
+    public function update(Request $request, Obra $obra): JsonResponse|RedirectResponse
+    {
+        $obra->update($this->validatePayload($request, $request->expectsJson()));
+        $obra = $obra->fresh()->load('cliente');
+
+        if ($request->expectsJson()) {
+            return response()->json($obra);
+        }
+
+        return redirect()->route('obras.web.index')->with('status', 'Obra atualizada com sucesso.');
+    }
+
+    public function destroy(Request $request, Obra $obra): Response|RedirectResponse
     {
         $obra->delete();
 
-        return response()->noContent();
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('obras.web.index')->with('status', 'Obra removida com sucesso.');
     }
 
-    /**
-     * Validate the request payload.
-     *
-     * @return array<string, mixed>
-     */
     private function validatePayload(Request $request, bool $partial = false): array
     {
         $requiredRule = $partial ? ['sometimes', 'required'] : ['required'];
@@ -78,5 +96,10 @@ class ObraController extends Controller
             'data_fim' => ['nullable', 'date'],
             'status' => ['nullable', 'string', 'max:255'],
         ]);
+    }
+
+    private function clientesDisponiveis()
+    {
+        return Cliente::query()->orderBy('nome')->get();
     }
 }

@@ -2,73 +2,123 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CategoriaFinanceira;
 use App\Models\Transacao;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class TransacaoController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
-        return response()->json(
-            Transacao::query()
-                ->with(['categoriaFinanceira', 'cliente', 'obra'])
-                ->latest()
-                ->get()
-        );
+        $baseQuery = Transacao::query()
+            ->with(['categoriaFinanceira', 'user'])
+            ->where('user_id', auth()->id());
+
+        $transacoes = (clone $baseQuery)
+            ->latest()
+            ->get();
+
+        $totalEntradas = (clone $baseQuery)
+            ->where('tipo', 'entrada')
+            ->sum('valor');
+
+        $totalSaidas = (clone $baseQuery)
+            ->where('tipo', 'saida')
+            ->sum('valor');
+
+        $saldo = $totalEntradas - $totalSaidas;
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'resumo' => [
+                    'entradas' => (float) $totalEntradas,
+                    'saidas' => (float) $totalSaidas,
+                    'saldo' => (float) $saldo,
+                ],
+                'data' => $transacoes,
+            ]);
+        }
+
+        return view('transacoes.index', compact('transacoes', 'totalEntradas', 'totalSaidas', 'saldo'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request): JsonResponse
+    public function create(): View
     {
-        $transacao = Transacao::create($this->validatePayload($request))
-            ->load(['categoriaFinanceira', 'cliente', 'obra']);
-
-        return response()->json($transacao, Response::HTTP_CREATED);
+        return view('transacoes.create', [
+            'categorias' => CategoriaFinanceira::query()->orderBy('nome')->get(),
+        ]);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Transacao $transacao): JsonResponse
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
-        return response()->json($transacao->load(['categoriaFinanceira', 'cliente', 'obra']));
+        $dados = $this->validatePayload($request);
+        $dados['user_id'] = auth()->id();
+
+        $transacao = Transacao::create($dados)->load(['categoriaFinanceira', 'user']);
+
+        if ($request->expectsJson()) {
+            return response()->json($transacao, Response::HTTP_CREATED);
+        }
+
+        return redirect()->route('transacoes.web.index')->with('status', 'Transacao cadastrada com sucesso.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Transacao $transacao): JsonResponse
+    public function show(Request $request, Transacao $transacao): JsonResponse|View
     {
-        $transacao->update($this->validatePayload($request, true));
+        $this->authorizeOwnership($transacao);
+        $transacao->load(['categoriaFinanceira', 'user']);
 
-        return response()->json(
-            $transacao->fresh()->load(['categoriaFinanceira', 'cliente', 'obra'])
-        );
+        if ($request->expectsJson()) {
+            return response()->json($transacao);
+        }
+
+        return view('transacoes.show', compact('transacao'));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Transacao $transacao): Response
+    public function edit(Transacao $transacao): View
     {
+        $this->authorizeOwnership($transacao);
+
+        return view('transacoes.edit', [
+            'transacao' => $transacao,
+            'categorias' => CategoriaFinanceira::query()->orderBy('nome')->get(),
+        ]);
+    }
+
+    public function update(Request $request, Transacao $transacao): JsonResponse|RedirectResponse
+    {
+        $this->authorizeOwnership($transacao);
+
+        $dados = $this->validatePayload($request, $request->expectsJson());
+        $dados['user_id'] = auth()->id();
+
+        $transacao->update($dados);
+        $transacao = $transacao->fresh()->load(['categoriaFinanceira', 'user']);
+
+        if ($request->expectsJson()) {
+            return response()->json($transacao);
+        }
+
+        return redirect()->route('transacoes.web.index')->with('status', 'Transacao atualizada com sucesso.');
+    }
+
+    public function destroy(Request $request, Transacao $transacao): Response|RedirectResponse
+    {
+        $this->authorizeOwnership($transacao);
         $transacao->delete();
 
-        return response()->noContent();
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('transacoes.web.index')->with('status', 'Transacao removida com sucesso.');
     }
 
-    /**
-     * Validate the request payload.
-     *
-     * @return array<string, mixed>
-     */
     private function validatePayload(Request $request, bool $partial = false): array
     {
         $requiredRule = $partial ? ['sometimes', 'required'] : ['required'];
@@ -80,8 +130,11 @@ class TransacaoController extends Controller
             'data_transacao' => [...$requiredRule, 'date'],
             'descricao' => ['nullable', 'string'],
             'categoria_financeira_id' => ['nullable', 'integer', 'exists:categorias_financeiras,id'],
-            'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
-            'obra_id' => ['nullable', 'integer', 'exists:obras,id'],
         ]);
+    }
+
+    private function authorizeOwnership(Transacao $transacao): void
+    {
+        abort_unless($transacao->user_id === auth()->id(), Response::HTTP_FORBIDDEN);
     }
 }

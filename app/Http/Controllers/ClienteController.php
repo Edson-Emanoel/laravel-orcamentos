@@ -4,66 +4,76 @@ namespace App\Http\Controllers;
 
 use App\Models\Cliente;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class ClienteController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
-        return response()->json(
-            Cliente::query()
-                ->latest()
-                ->get()
-        );
+        $clientes = Cliente::query()->latest()->get();
+
+        if ($request->expectsJson()) {
+            return response()->json($clientes);
+        }
+
+        return view('clientes.index', compact('clientes'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request): JsonResponse
+    public function create(): View
+    {
+        return view('clientes.create');
+    }
+
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $cliente = Cliente::create($this->validatePayload($request));
 
-        return response()->json($cliente, Response::HTTP_CREATED);
+        if ($request->expectsJson()) {
+            return response()->json($cliente, Response::HTTP_CREATED);
+        }
+
+        return redirect()->route('clientes.web.index')->with('status', 'Cliente cadastrado com sucesso.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Cliente $cliente): JsonResponse
+    public function show(Request $request, Cliente $cliente): JsonResponse|View
     {
-        return response()->json($cliente);
+        if ($request->expectsJson()) {
+            return response()->json($cliente);
+        }
+
+        return view('clientes.show', compact('cliente'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Cliente $cliente): JsonResponse
+    public function edit(Cliente $cliente): View
     {
-        $cliente->update($this->validatePayload($request, true));
-
-        return response()->json($cliente->fresh());
+        return view('clientes.edit', compact('cliente'));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Cliente $cliente): Response
+    public function update(Request $request, Cliente $cliente): JsonResponse|RedirectResponse
+    {
+        $cliente->update($this->validatePayload($request, $request->expectsJson()));
+
+        if ($request->expectsJson()) {
+            return response()->json($cliente->fresh());
+        }
+
+        return redirect()->route('clientes.web.index')->with('status', 'Cliente atualizado com sucesso.');
+    }
+
+    public function destroy(Request $request, Cliente $cliente): Response|RedirectResponse
     {
         $cliente->delete();
 
-        return response()->noContent();
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('clientes.web.index')->with('status', 'Cliente removido com sucesso.');
     }
 
-    /**
-     * Validate the request payload.
-     *
-     * @return array<string, mixed>
-     */
     private function validatePayload(Request $request, bool $partial = false): array
     {
         $requiredRule = $partial ? ['sometimes', 'required'] : ['required'];

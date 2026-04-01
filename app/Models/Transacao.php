@@ -14,9 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'valor',
     'data_transacao',
     'descricao',
+    'user_id',
     'categoria_financeira_id',
-    'cliente_id',
-    'obra_id',
 ])]
 class Transacao extends Model
 {
@@ -46,19 +45,11 @@ class Transacao extends Model
     }
 
     /**
-     * Get the client linked to the transaction.
+     * Get the authenticated user linked to the transaction.
      */
-    public function cliente(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(Cliente::class);
-    }
-
-    /**
-     * Get the worksite linked to the transaction.
-     */
-    public function obra(): BelongsTo
-    {
-        return $this->belongsTo(Obra::class);
+        return $this->belongsTo(User::class);
     }
 
     /**

@@ -18,9 +18,8 @@ return new class extends Migration
             $table->decimal('valor', 12, 2);
             $table->date('data_transacao');
             $table->text('descricao')->nullable();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('categoria_financeira_id')->nullable()->constrained('categorias_financeiras')->nullOnDelete();
-            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
-            $table->foreignId('obra_id')->nullable()->constrained('obras')->nullOnDelete();
             $table->timestamps();
         });
     }

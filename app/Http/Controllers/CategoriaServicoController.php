@@ -4,66 +4,76 @@ namespace App\Http\Controllers;
 
 use App\Models\CategoriaServico;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class CategoriaServicoController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
-        return response()->json(
-            CategoriaServico::query()
-                ->latest()
-                ->get()
-        );
+        $categorias = CategoriaServico::query()->latest()->get();
+
+        if ($request->expectsJson()) {
+            return response()->json($categorias);
+        }
+
+        return view('categorias-servicos.index', compact('categorias'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request): JsonResponse
+    public function create(): View
+    {
+        return view('categorias-servicos.create');
+    }
+
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $categoria = CategoriaServico::create($this->validatePayload($request));
 
-        return response()->json($categoria, Response::HTTP_CREATED);
+        if ($request->expectsJson()) {
+            return response()->json($categoria, Response::HTTP_CREATED);
+        }
+
+        return redirect()->route('categorias-servicos.web.index')->with('status', 'Categoria de servico cadastrada com sucesso.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(CategoriaServico $categoriaServico): JsonResponse
+    public function show(Request $request, CategoriaServico $categoriaServico): JsonResponse|View
     {
-        return response()->json($categoriaServico);
+        if ($request->expectsJson()) {
+            return response()->json($categoriaServico);
+        }
+
+        return view('categorias-servicos.show', compact('categoriaServico'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, CategoriaServico $categoriaServico): JsonResponse
+    public function edit(CategoriaServico $categoriaServico): View
     {
-        $categoriaServico->update($this->validatePayload($request, true));
-
-        return response()->json($categoriaServico->fresh());
+        return view('categorias-servicos.edit', compact('categoriaServico'));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(CategoriaServico $categoriaServico): Response
+    public function update(Request $request, CategoriaServico $categoriaServico): JsonResponse|RedirectResponse
+    {
+        $categoriaServico->update($this->validatePayload($request, $request->expectsJson()));
+
+        if ($request->expectsJson()) {
+            return response()->json($categoriaServico->fresh());
+        }
+
+        return redirect()->route('categorias-servicos.web.index')->with('status', 'Categoria de servico atualizada com sucesso.');
+    }
+
+    public function destroy(Request $request, CategoriaServico $categoriaServico): Response|RedirectResponse
     {
         $categoriaServico->delete();
 
-        return response()->noContent();
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('categorias-servicos.web.index')->with('status', 'Categoria de servico removida com sucesso.');
     }
 
-    /**
-     * Validate the request payload.
-     *
-     * @return array<string, mixed>
-     */
     private function validatePayload(Request $request, bool $partial = false): array
     {
         $requiredRule = $partial ? ['sometimes', 'required'] : ['required'];

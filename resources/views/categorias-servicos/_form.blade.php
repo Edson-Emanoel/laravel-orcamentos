@@ -1,0 +1,4 @@
+@php
+    $categoria = $categoria ?? $categoriaMaterial ?? $categoriaServico ?? $categoriaFinanceira ?? null;
+@endphp
+<div class="row g-4"><div class="col-md-6"><label for="nome" class="form-label">Nome</label><input type="text" class="form-control @error('nome') is-invalid @enderror" id="nome" name="nome" value="{{ old('nome', $categoria?->nome) }}" required>@error('nome')<div class="invalid-feedback">{{ $message }}</div>@enderror</div><div class="col-12"><label for="descricao" class="form-label">Descricao</label><textarea class="form-control @error('descricao') is-invalid @enderror" id="descricao" name="descricao" rows="4">{{ old('descricao', $categoria?->descricao) }}</textarea>@error('descricao')<div class="invalid-feedback">{{ $message }}</div>@enderror</div></div><div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary">{{ $submitLabel }}</button><a href="{{ $cancelRoute }}" class="btn btn-outline-secondary">Cancelar</a></div>

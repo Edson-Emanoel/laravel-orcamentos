@@ -2,32 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CategoriaFinanceira;
+use App\Models\Cliente;
 use App\Models\LancamentoFinanceiro;
+use App\Models\Obra;
+use App\Models\Orcamento;
+use App\Models\Transacao;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class LancamentoFinanceiroController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
-        return response()->json(
-            LancamentoFinanceiro::query()
-                ->with(['transacao', 'categoriaFinanceira', 'cliente', 'obra', 'orcamento'])
-                ->latest()
-                ->get()
-        );
+        $lancamentosFinanceiros = LancamentoFinanceiro::query()
+            ->with(['transacao', 'categoriaFinanceira', 'cliente', 'obra', 'orcamento'])
+            ->latest()
+            ->get();
+
+        if ($request->expectsJson()) {
+            return response()->json($lancamentosFinanceiros);
+        }
+
+        return view('lancamentos-financeiros.index', compact('lancamentosFinanceiros'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request): JsonResponse
+    public function create(): View
+    {
+        return view('lancamentos-financeiros.create', $this->formData());
+    }
+
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $dados = $this->validatePayload($request);
         $this->validateBusinessRules($dados);
@@ -35,25 +45,35 @@ class LancamentoFinanceiroController extends Controller
         $lancamento = LancamentoFinanceiro::create($dados)
             ->load(['transacao', 'categoriaFinanceira', 'cliente', 'obra', 'orcamento']);
 
-        return response()->json($lancamento, Response::HTTP_CREATED);
+        if ($request->expectsJson()) {
+            return response()->json($lancamento, Response::HTTP_CREATED);
+        }
+
+        return redirect()->route('lancamentos-financeiros.web.index')->with('status', 'Lancamento financeiro cadastrado com sucesso.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(LancamentoFinanceiro $lancamentoFinanceiro): JsonResponse
+    public function show(Request $request, LancamentoFinanceiro $lancamentoFinanceiro): JsonResponse|View
     {
-        return response()->json(
-            $lancamentoFinanceiro->load(['transacao', 'categoriaFinanceira', 'cliente', 'obra', 'orcamento'])
-        );
+        $lancamentoFinanceiro->load(['transacao', 'categoriaFinanceira', 'cliente', 'obra', 'orcamento']);
+
+        if ($request->expectsJson()) {
+            return response()->json($lancamentoFinanceiro);
+        }
+
+        return view('lancamentos-financeiros.show', compact('lancamentoFinanceiro'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, LancamentoFinanceiro $lancamentoFinanceiro): JsonResponse
+    public function edit(LancamentoFinanceiro $lancamentoFinanceiro): View
     {
-        $dados = $this->validatePayload($request, true);
+        return view('lancamentos-financeiros.edit', array_merge(
+            ['lancamentoFinanceiro' => $lancamentoFinanceiro],
+            $this->formData()
+        ));
+    }
+
+    public function update(Request $request, LancamentoFinanceiro $lancamentoFinanceiro): JsonResponse|RedirectResponse
+    {
+        $dados = $this->validatePayload($request, $request->expectsJson());
         $dados = array_merge($lancamentoFinanceiro->only([
             'transacao_id',
             'tipo',
@@ -69,27 +89,26 @@ class LancamentoFinanceiroController extends Controller
         $this->validateBusinessRules($dados);
 
         $lancamentoFinanceiro->update($dados);
+        $lancamentoFinanceiro = $lancamentoFinanceiro->fresh()->load(['transacao', 'categoriaFinanceira', 'cliente', 'obra', 'orcamento']);
 
-        return response()->json(
-            $lancamentoFinanceiro->fresh()->load(['transacao', 'categoriaFinanceira', 'cliente', 'obra', 'orcamento'])
-        );
+        if ($request->expectsJson()) {
+            return response()->json($lancamentoFinanceiro);
+        }
+
+        return redirect()->route('lancamentos-financeiros.web.index')->with('status', 'Lancamento financeiro atualizado com sucesso.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(LancamentoFinanceiro $lancamentoFinanceiro): Response
+    public function destroy(Request $request, LancamentoFinanceiro $lancamentoFinanceiro): Response|RedirectResponse
     {
         $lancamentoFinanceiro->delete();
 
-        return response()->noContent();
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('lancamentos-financeiros.web.index')->with('status', 'Lancamento financeiro removido com sucesso.');
     }
 
-    /**
-     * Validate the request payload.
-     *
-     * @return array<string, mixed>
-     */
     private function validatePayload(Request $request, bool $partial = false): array
     {
         $requiredRule = $partial ? ['sometimes', 'required'] : ['required'];
@@ -107,11 +126,6 @@ class LancamentoFinanceiroController extends Controller
         ]);
     }
 
-    /**
-     * Validate business rules for financial entries.
-     *
-     * @param  array<string, mixed>  $dados
-     */
     private function validateBusinessRules(array $dados): void
     {
         if (($dados['tipo'] ?? null) === 'entrada' && empty($dados['cliente_id'])) {
@@ -119,5 +133,16 @@ class LancamentoFinanceiroController extends Controller
                 'cliente_id' => 'Entradas financeiras exigem um cliente vinculado.',
             ]);
         }
+    }
+
+    private function formData(): array
+    {
+        return [
+            'transacoes' => Transacao::query()->orderBy('nome')->get(),
+            'categorias' => CategoriaFinanceira::query()->orderBy('nome')->get(),
+            'clientes' => Cliente::query()->orderBy('nome')->get(),
+            'obras' => Obra::query()->with('cliente')->orderBy('nome')->get(),
+            'orcamentos' => Orcamento::query()->with('cliente')->orderByDesc('id')->get(),
+        ];
     }
 }

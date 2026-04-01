@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Orçamentos')</title>
+    <title>@yield('title', 'Orcamentos')</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <style>
         body {
@@ -25,40 +25,81 @@
             box-shadow: 0 1.5rem 3rem rgba(13, 110, 253, 0.18);
         }
 
+        .hero-card .card-body {
+            padding: 1.5rem !important;
+        }
+
+        .hero-card .display-6 {
+            font-size: 2rem;
+            margin-bottom: 0.75rem !important;
+        }
+
         .content-card {
             border: 0;
             border-radius: 1.25rem;
             box-shadow: 0 1rem 2.5rem rgba(15, 23, 42, 0.08);
         }
+
+        .nav-planned {
+            font-size: 0.85rem;
+        }
+
     </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
         <div class="container page-shell gap-3">
-            <a class="navbar-brand fw-semibold" href="{{ route('materiais.web.index') }}">Laravel Orçamentos</a>
+            <a class="navbar-brand fw-semibold" href="{{ route('materiais.web.index') }}">Laravel Orcamentos</a>
 
-            <div class="navbar-nav me-auto">
-                <a class="nav-link {{ request()->routeIs('materiais.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('materiais.web.index') }}">
-                    Materiais
-                </a>
-                <a class="nav-link {{ request()->routeIs('servicos.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('servicos.web.index') }}">
-                    Serviços
-                </a>
-                <a class="nav-link {{ request()->routeIs('orcamentos.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('orcamentos.web.index') }}">
-                    Orçamentos
-                </a>
-            </div>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Alternar navegacao">
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end">
-                    <div class="fw-semibold small">{{ auth()->user()->name }}</div>
-                    <div class="text-body-secondary small">{{ auth()->user()->email }}</div>
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <div class="navbar-nav me-auto">
+                    <a class="nav-link {{ request()->routeIs('materiais.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('materiais.web.index') }}">
+                        Materiais
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('servicos.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('servicos.web.index') }}">
+                        Servicos
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('orcamentos.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('orcamentos.web.index') }}">
+                        Orcamentos
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('clientes.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('clientes.web.index') }}">
+                        Clientes
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('obras.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('obras.web.index') }}">
+                        Obras
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('transacoes.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('transacoes.web.index') }}">
+                        Transacoes
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('lancamentos-financeiros.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('lancamentos-financeiros.web.index') }}">
+                        Lancamentos
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('categorias-materiais.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('categorias-materiais.web.index') }}">
+                        Cat. Materiais
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('categorias-servicos.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('categorias-servicos.web.index') }}">
+                        Cat. Servicos
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('categorias-financeiras.web.*') ? 'active fw-semibold' : '' }}" href="{{ route('categorias-financeiras.web.index') }}">
+                        Cat. Financeiras
+                    </a>
                 </div>
 
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">Sair</button>
-                </form>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="text-end">
+                        <div class="fw-semibold small">{{ auth()->user()->name }}</div>
+                        <div class="text-body-secondary small">{{ auth()->user()->email }}</div>
+                    </div>
+
+                    <form action="{{ route('logout') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Sair</button>
+                    </form>
+                </div>
             </div>
         </div>
     </nav>
